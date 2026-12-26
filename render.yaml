@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: batmon-web
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python archive.py && python -m streamlit run batmon.py --server.address=0.0.0.0 --server.port=$PORT --server.headless=true --server.maxUploadSize=5 --browser.gatherUsageStats=false
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: batmon-demo
+          property: connectionString
+      - key: DEMO_KEY
+        generateValue: true
+databases:
+  - name: batmon-demo
+    plan: free
+    region: frankfurt
+    ipAllowList: []
