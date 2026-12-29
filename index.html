@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BatMon — напряжение АКБ</title>
-<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="lab.css?v=2">
 <header><div><strong><svg width="40" height="28" viewBox="0 0 40 28" fill="none" stroke="#56debf" stroke-width="2.7" stroke-linejoin="round"><rect x="2" y="3" width="32" height="22" rx="4"/><path d="M38 10v8M6 15h6l4-8 5 14 3-8h6"/></svg>BatMon</strong><span>Стартерная АКБ · 12 В</span></div></header>
 <nav aria-label="Разделы"><div>
 <a href="#manual">Измерения</a><a href="#model">Моделирование</a><a href="#adc">Измерительный канал</a><a href="#studies">Эксперименты</a><a href="#archive">Хранилище</a><a href="#checks">Проверки</a>
@@ -49,7 +49,8 @@
 <label>Верхняя граница, В<input name="ref" required type="number" step=".1" min="1" max="30" value="16"></label></div>
 <button class="primary" type="submit">Рассчитать</button><button type="reset">Параметры отчёта</button>
 </form>
-<p class="hint">Для воспроизводимости используется генератор NumPy. Одинаковый seed даёт один и тот же шум.</p>
+<p class="hint">Для воспроизводимости используется генератор NumPy. При одинаковых seed и СКО шума последовательность повторяется.</p>
+<a class="sourceLink" href="#about">Схемы, графики и исходники</a>
 </aside>
 <div id="stage">
 <p role="status" id="progress"></p>
@@ -65,7 +66,7 @@
 <div id="history" hidden>
 <section><div class="row"><h2>Сеансы измерений</h2><button id="refresh">Обновить</button></div>
 <p id="version"></p><div id="sessions"></div>
-<p class="note">Записи хранятся в IndexedDB этого браузера на этом адресе. Очистка данных сайта удалит историю. Номер, дата, частота и разрядность открыты. Значения и остальные настройки зашифрованы. Фраза не сохраняется.</p></section>
+<p class="note">PGlite хранит сеансы в IndexedDB этого профиля браузера. У сайта, локальной копии и сервера PostgreSQL 17 из ЛР № 4 разные истории. Очистка данных сайта удалит историю. Номер, дата, частота и разрядность открыты. Значения и остальные настройки зашифрованы. Фраза не сохраняется.</p></section>
 <section id="reader" hidden><h2 id="selected"></h2>
 <details><summary>Первые 10 записей · HEX</summary><code id="hex"></code></details>
 <form id="readForm"><label>Секретная фраза<input type="password" autocomplete="off" id="key3" required maxlength="128"></label>
@@ -73,19 +74,45 @@
 <p role="status" id="readMsg"></p><div id="restored"></div></section>
 </div>
 <div id="tests" hidden><section><h2>Автоматические проверки</h2>
-<p>13 тестов модели и АЦП, 6 тестов чтения и 3 проверки на временных таблицах PGlite. История измерений не меняется.</p>
+<p>13 тестов модели и АЦП, 6 тестов чтения и 3 проверки на временных таблицах PGlite. В серверной версии ЛР № 4 эти три сценария выполняются через Psycopg на PostgreSQL 17. История измерений не меняется.</p>
 <button class="primary" id="testRun">Запустить проверки</button><p id="testState" role="status"></p><div id="testLog"></div></section>
 <section id="reference" hidden><div class="row"><h2>Сверка с отчётами</h2><button id="refDownload">Скачать CSV</button></div>
 <p>Стандартная модель, seed 42, α = 0,15. Для канала выбраны 20 Гц, 10 бит, диапазон 0–16 В. Значения сравниваются с точностью, указанной в отчётах. Повторяющиеся показатели из разных таблиц проверяются отдельно.</p>
 <p id="refStatus" role="status"></p><div id="refTable"></div>
 <button id="refPrint">Печать / PDF</button></section></div>
 </main>
-<footer id="about"><details><summary>Устройство BatMon и схемы из отчётов · ЛР № 1 и 4</summary>
-<p>Учебная модель стартерной АКБ. Датчик и АЦП моделируются программно. Физических измерений сайт не выполняет.</p>
-<p><b>ЛР № 2.</b> signal_model.py формирует 2 000 отсчётов. С 5 до 6 с работает стартер. После 6 с напряжение возвращается к заданному уровню по экспоненте с постоянной времени 0,8 с. processing.py обрабатывает ряд через очередь deque и EMA.</p>
-<p><b>ЛР № 3.</b> Входные блоки по 100 пар «индекс, напряжение» → отбор по частоте → ограничение диапазона → код АЦП → восстановление напряжения → EMA. Расчёты выполняются на Python через Pyodide, графики строит Plotly.</p>
-<p><b>ЛР № 4.</b> sensors → sessions → measurements. У датчика несколько сеансов, у сеанса несколько измерений. Ключ измерения составляют номер сеанса и время в мс. pgcrypto шифрует JSON с raw_v, code, adc_v и ema_v. При записи проверяется весь ряд. Ручной калькулятор использует отдельную временную таблицу.</p>
-<div class="plans"><a href="schemes/plan-000.png" target="_blank" rel="noopener"><img src="schemes/plan-000.png" alt="" loading="lazy">Структурная схема канала</a><a href="schemes/plan-001.png" target="_blank" rel="noopener"><img src="schemes/plan-001.png" alt="" loading="lazy">Порядок обработки сигнала</a><a href="schemes/plan-002.png" target="_blank" rel="noopener"><img src="schemes/plan-002.png" alt="" loading="lazy">UML исходного проекта</a><a href="schemes/plan-003.png" target="_blank" rel="noopener"><img src="schemes/plan-003.png" alt="" loading="lazy">Начальная модель данных</a><a href="schemes/db.jpg" target="_blank" rel="noopener"><img src="schemes/db.jpg" alt="" loading="lazy">Таблицы и связи в ЛР № 4</a></div>
-<p>Схемы показывают этапы разработки. В ЛР № 4 между датчиком и измерениями добавлены сеансы. В веб-версии управление и визуализацию выполняет lab.js, хранение и вызовы pgcrypto — storage.js. Поле settings в sessions дополнительно хранит зашифрованные настройки модели.</p>
-<a href="https://github.com/Pluhendyu/BatMon">Исходный Python-проект</a> · <a href="python/processing.py">Обработка сигнала</a> · <a href="python/lab.py">Эксперименты</a> · <a href="storage.js">Запросы к БД</a></details></footer>
-<script src="main.js"></script><script src="client.js"></script><script src="runtime/plotly-basic.min.js"></script><script src="reference.js"></script><script src="lab.js"></script></html>
+<footer id="about"><details>
+<summary>Устройство BatMon · схемы и графики из ЛР № 1–4</summary>
+<h3>ЛР № 1 · Проектирование</h3>
+<p>BatMon моделирует напряжение стартерной АКБ, датчик и АЦП. План работ и доска Jira приведены в разделе 3.1 первого отчёта. Нажмите на схему, чтобы открыть её в полном размере.</p>
+<div class="plans">
+<a href="schemes/plan-000.png" target="_blank" rel="noopener"><img src="schemes/plan-000.png" alt="" loading="lazy">Структурная схема канала</a>
+<a href="schemes/plan-001.png" target="_blank" rel="noopener"><img src="schemes/plan-001.png" alt="" loading="lazy">Порядок обработки сигнала</a>
+<a href="schemes/plan-002.png" target="_blank" rel="noopener"><img src="schemes/plan-002.png" alt="" loading="lazy">Компоненты системы · UML</a>
+<a href="schemes/plan-003.png" target="_blank" rel="noopener"><img src="schemes/plan-003.png" alt="" loading="lazy">Начальная модель данных · ER</a>
+</div>
+<h3>От исходного сигнала к истории сеансов</h3>
+<p><b>ЛР № 2.</b> За 20 с модель формирует 2 000 отсчётов. С 5 до 6 с работает стартер. Затем напряжение восстанавливается по экспоненте с постоянной времени 0,8 с. Буфер хранит последние 100 значений. EMA использует весь ряд.</p>
+<p><b>ЛР № 3.</b> Входные блоки по 100 пар «индекс, напряжение» проходят отбор по частоте. При 20 Гц берётся каждая пятая точка. После ограничения диапазона и квантования программа восстанавливает напряжение по коду АЦП и применяет EMA к 400 точкам.</p>
+<p><b>ЛР № 4.</b> В исходную модель добавлены сеансы. Один датчик связан с несколькими сеансами, каждый сеанс содержит ряд измерений. Ключ измерения составляют номер сеанса и время в миллисекундах.</p>
+<div class="plans stages">
+<a href="schemes/buffer.jpg" target="_blank" rel="noopener"><img src="schemes/buffer.jpg" alt="" loading="lazy">ЛР № 2 · Кольцевой буфер и EMA</a>
+<a href="schemes/channel.jpg" target="_blank" rel="noopener"><img src="schemes/channel.jpg" alt="" loading="lazy">ЛР № 3 · Отбор отсчётов и АЦП</a>
+<a href="schemes/db.jpg" target="_blank" rel="noopener"><img src="schemes/db.jpg" alt="" loading="lazy">ЛР № 4 · Связи таблиц</a>
+</div>
+<h3>Графики исходного проекта · Matplotlib</h3>
+<p>Это сохранённые результаты стандартных опытов из версий lab-2 и lab-3. На вкладках сайта Python и NumPy выполняют расчёт через Pyodide, а Plotly строит интерактивные графики по текущим параметрам. Для сравнения нажмите «Параметры отчёта».</p>
+<div class="plans">
+<a href="schemes/voltage.png" target="_blank" rel="noopener"><img src="schemes/voltage.png" alt="" loading="lazy">ЛР № 2 · Исходный сигнал и EMA</a>
+<a href="schemes/adc_results.png" target="_blank" rel="noopener"><img src="schemes/adc_results.png" alt="" loading="lazy">ЛР № 3 · Этапы преобразования</a>
+<a href="schemes/frequency_experiment.png" target="_blank" rel="noopener"><img src="schemes/frequency_experiment.png" alt="" loading="lazy">ЛР № 3 · Частота дискретизации</a>
+<a href="schemes/resolution_experiment.png" target="_blank" rel="noopener"><img src="schemes/resolution_experiment.png" alt="" loading="lazy">ЛР № 3 · Разрядность АЦП</a>
+</div>
+<h3>Где хранятся данные</h3>
+<p>Серверная программа из ЛР № 4 использует PostgreSQL 17 и Psycopg. Сайт работает через PGlite в браузере. В обоих вариантах pgcrypto шифрует JSON с полями raw_v, code, adc_v и ema_v. Перед завершением записи программа проверяет весь ряд.</p>
+<p>В браузере поле sessions.settings дополнительно хранит зашифрованные настройки модели. Сеансы сохраняются в IndexedDB. Для трёх ручных показаний используется отдельная временная таблица, которая очищается при обновлении страницы.</p>
+<h3>Исходный код</h3>
+<p>Версии Python из отчётов · <a href="https://github.com/Pluhendyu/BatMon/tree/lab-2" target="_blank" rel="noopener">ЛР № 2</a> · <a href="https://github.com/Pluhendyu/BatMon/tree/lab-3" target="_blank" rel="noopener">ЛР № 3</a> · <a href="https://github.com/Pluhendyu/BatMon/tree/lab-4" target="_blank" rel="noopener">ЛР № 4</a></p>
+<p>Веб-версия · <a href="https://github.com/Pluhendyu/BatMon-Web" target="_blank" rel="noopener">README</a> · <a href="python/signal_model.py" target="_blank" rel="noopener">Модель</a> · <a href="python/processing.py" target="_blank" rel="noopener">Обработка сигнала</a> · <a href="python/lab.py" target="_blank" rel="noopener">Эксперименты</a> · <a href="storage.js" target="_blank" rel="noopener">Запросы к БД</a></p>
+</details></footer>
+<script src="main.js"></script><script src="client.js"></script><script src="runtime/plotly-basic.min.js"></script><script src="reference.js"></script><script src="lab.js?v=2"></script></html>

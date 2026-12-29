@@ -70,10 +70,12 @@
       "bad",
     );
   }
-  const stats = (pairs) =>
-    '<div class="stats">' +
+  const stats = (pairs, extraClass = "") =>
+    '<div class="stats' + (extraClass ? " " + extraClass : "") + '">' +
     pairs
-      .map(([label, value]) => "<div>" + label + "<b>" + value + "</b></div>")
+      .map(([label, value, note]) =>
+        "<div>" + label + "<b>" + value + "</b>" +
+        (note ? "<small>" + note + "</small>" : "") + "</div>")
       .join("") +
     "</div>";
   const table = (heads, rows) =>
@@ -140,6 +142,24 @@
       doubleClick: "reset",
     });
   }
+  // Plotly sizes each SVG layer in screen pixels. Preserve its coordinates
+  // while fitting all layers to the printable width, including with Ctrl+P.
+  const printLayers = new Set();
+  window.addEventListener("beforeprint", () => {
+    for (const layer of document.querySelectorAll(".plot .svg-container > svg.main-svg")) {
+      if (layer.hasAttribute("viewBox")) continue;
+      const w = Number(layer.getAttribute("width"));
+      const h = Number(layer.getAttribute("height"));
+      if (w > 0 && h > 0) {
+        layer.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        printLayers.add(layer);
+      }
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    for (const layer of printLayers) layer.removeAttribute("viewBox");
+    printLayers.clear();
+  });
   document.addEventListener("click", async (e) => {
     const id = e.target.dataset?.plot;
     if (!id) return;
@@ -171,6 +191,11 @@
     $(id).replaceChildren();
   }
   function renderModel(d) {
+    // Use the full series, before rounding. Choose the first occurrence on a plateau.
+    const low = minimum(d.u), high = maximum(d.u), emaLow = minimum(d.smooth);
+    const timeOf = (series, value) =>
+      "при t = " + F(d.t[series.indexOf(value)], 2) + " с";
+    const start = d.u.length - d.tail.length;
     $("view").innerHTML =
       stats([
         [
@@ -180,9 +205,11 @@
         ["СКО до EMA", V(d.std0)],
         ["СКО после EMA", V(d.std1)],
         ["Отсчёты", d.u.length],
-        ["Минимум сигнала", V(minimum(d.u))],
-        ["Минимум EMA", V(minimum(d.smooth))],
-      ]) +
+        ["Минимум сигнала", V(low), timeOf(d.u, low)],
+        ["Максимум сигнала", V(high), timeOf(d.u, high)],
+        ["Минимум EMA", V(emaLow), timeOf(d.smooth, emaLow)],
+        ["Размер буфера", d.tail.length, "последних отсчётов"],
+      ], "modelStats") +
       figure("whole", "Напряжение за 20 секунд") +
       figure("zoom", "Покой · от 1 до 3 с") +
       '<div class="block">СКО рассчитано на первых 500 отсчётах. Вес нового измерения ' +
@@ -190,14 +217,14 @@
       " %, предыдущего результата " +
       F((1 - d.cfg.alpha) * 100, 0) +
       " %. Разность минимумов " +
-      V(minimum(d.smooth) - minimum(d.u)) +
+      V(emaLow - low) +
       ". Для глубины просадки сравнивайте данные до фильтрации.</div>" +
       "<details><summary>Кольцевой буфер · " +
       d.tail.length +
       " последних измерений</summary>" +
       table(
         ["Индекс", "Время, с", "Напряжение, В"],
-        d.tail.map((v, i) => [1900 + i, F(19 + i / 100, 2), F(v, 5)]),
+        d.tail.map((v, i) => [start + i, F(d.t[start + i], 2), F(v, 5)]),
       ) +
       "</details>" +
       tools;
@@ -693,6 +720,13 @@
   };
   function navigate() {
     const tab = location.hash.slice(1);
+    if (tab === "about") {
+      const details = $("about").querySelector("details");
+      details.open = true;
+      details.querySelector("summary").focus({preventScroll: true});
+      $("about").scrollIntoView();
+      if (page) return;
+    }
     page = Object.hasOwn(pages, tab) || tab === "manual" ? tab : "model";
     ++revision;
     if (!saving) status("saveMsg","");
@@ -721,7 +755,7 @@
         if (!x.validity.valid) x.value = x.defaultValue;
       });
     destroy("view");
-    window.scrollTo(0, 0);
+    if (tab !== "about") window.scrollTo(0, 0);
     if (page === "manual") return;
     const [topic, title, lead] = pages[page];
     status("topic", topic);
@@ -737,8 +771,18 @@
       return;
     }
     if (page === "archive") refresh();
-    if (!$("work").hidden) calculateView();
+    if (!$("work").hidden) {
+      const rendered = calculateView();
+      if (tab === "about") rendered.then(() => {
+        if (location.hash === "#about" && $("about").querySelector("details").open)
+          $("about").scrollIntoView();
+      });
+    }
   }
+  $("about").querySelector("details").addEventListener("toggle", (event) => {
+    if (!event.target.open && location.hash === "#about")
+      window.history.replaceState(null, "", "#" + page);
+  });
   window.addEventListener("hashchange", navigate);
   navigate();
 })();
