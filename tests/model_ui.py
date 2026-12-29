@@ -12,6 +12,7 @@ def run(browser, url, output=None):
     errors = []
     p.on("pageerror", lambda exc: errors.append(str(exc)))
     p.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+    url = url.split("#", 1)[0]
     p.goto(url+"#model")
     card = p.locator(".modelStats > div").filter(has_text="Максимум сигнала")
     def check_series():
@@ -69,7 +70,7 @@ def run(browser, url, output=None):
         [...document.querySelectorAll(".plans img")].every(i => i.naturalWidth>0 && i.src===i.parentElement.href)''')
     if output: p.locator("#about").screenshot(path=output/"about.png")
     p.click("#about summary")
-    p.wait_for_url("**/#model")
+    p.wait_for_function("location.hash === '#model'")
     p.goto(url+"#about")
     p.wait_for_selector("#about details[open]")
     p.reload()
