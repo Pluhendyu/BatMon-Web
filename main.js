@@ -66,7 +66,7 @@ async function run(write){
  status.textContent='Показания восстановлены из PostgreSQL.';
  }
  }catch(e){if(!db)dbPromise=null;
- status.textContent=!db?'Загрузка базы не удалась. Проверьте соединение и повторите в современном браузере.':write?'Не удалось сохранить запись.':'Запись не расшифрована. Проверьте фразу.'}
+ status.textContent=!db?(location.hostname==='127.0.0.1'?'База не загрузилась. Проверьте, что окно Start.cmd открыто. После запуска сервера обновите страницу.':'Загрузка базы не удалась. Проверьте соединение и повторите в современном браузере.'):write?'Не удалось сохранить запись.':'Запись не расшифрована. Проверьте фразу.'}
  finally{busy=false;el('decrypt').disabled=!saved;el('encrypt').disabled=!record}
 }
 el('encrypt').onclick=()=>run(true);el('decrypt').onclick=()=>run(false);

@@ -1,9 +1,12 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BatMon — напряжение АКБ</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f2f6f9;color:#142d44;font:16px/1.5 system-ui,sans-serif}header{background:#102c43;color:white}header>div,main,footer{width:min(1110px,92%);margin:auto}header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header>div{height:74px}strong{font-size:24px;letter-spacing:-.7px;display:flex;gap:11px;align-items:center}header span{font-size:14px;color:#cbdde8}main{padding:34px 0 16px}h1{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-1.3px;margin:0}p{margin:8px 0;color:#52687b}h2{font-size:21px;margin:0 0 14px;letter-spacing:-.5px}h3{margin:0;font-size:17px}.grid{display:grid;grid-template-columns: .87fr 1.25fr;gap:22px;margin:25px 0 20px}section,details{background:white;border:1px solid #dfe7ed;border-radius:18px;padding:26px;box-shadow:0 3px 6px #153d5905}button,input{font:inherit;color:inherit}button,summary{cursor:pointer}button{border:none;border-radius:9px;padding:11px 16px;font-weight:600;background:#e8eff4}button:hover{filter:brightness(.95)}.primary{background:#007668;color:white}button:disabled{opacity:.55}label{font-size:15px;display:block;font-weight:550;margin:12px 0 5px}input:not([type=checkbox]){width:100%;padding:10px 14px;border:1px solid #b9cad6;border-radius:8px;font-size:19px;background:#fbfdff;font-variant-numeric:tabular-nums}input:focus{outline:2px solid teal}.unit{position:relative}.unit:after{content:"В";position:absolute;right:15px;top:11px;color:#53697a}.check{display:flex;gap:8px;font-weight:400;line-height:1.4;margin:16px 0 22px}.check input{width:18px;height:18px;flex-shrink:0;accent-color:teal}.small{padding:6px 10px;font-size:14px;background:#edf5f5;color:#016b62}.actions button:first-child{flex:1}.metrics{display:flex;margin:14px 0;gap:22px}.metrics div{flex:1;font-size:14px;color:#506879}.metrics b{display:block;color:#112e46;font-size:clamp(24px,3vw,34px);letter-spacing:-1px}.metrics div:first-child b{color:#007668}.chart{background:repeating-linear-gradient(to top,#e5ecf1 0 1px,transparent 1px 25%);height:144px;display:flex;align-items:flex-end;justify-content:space-around;margin:22px 0 34px;border-bottom:1px solid #b3c5d2}.bar{position:relative;width:19%;background:#437ea0;border-radius:6px 6px 0 0}.bar:nth-child(2){background:#cf750f}.bar:last-child{background:#008577}.bar span,.bar b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px}.bar b{top:-23px}.bar span{top:calc(100% + 4px);color:#516677}.note{border-radius:10px;padding:12px 15px;background:#edf7f6;color:#184f50;font-size:15px}.note p{color:inherit;margin:4px 0}.error{color:#a63615}details{padding:19px 25px}summary{font-weight:650;font-size:18px}details[open] summary{margin-bottom:14px}code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;background:#102c43;color:#b1fae9;padding:16px;border-radius:10px;margin:12px 0}code:empty{display:none}footer{font-size:14px;color:#596e80;padding:2px 0 30px}a{color:#006f66}#crypt button{margin:10px 6px 0 0}#crypt input{max-width:420px;display:block}#status{font-weight:600}#sample{font-size:14px;color:#566b7a}
-@media(max-width:780px){.grid{grid-template-columns:1fr}section,details{padding:18px}main{padding-top:22px}header span{font-size:12px}.bar span,.bar b{font-size:12px}.metrics{gap:7px}.metrics div{font-size:13px}}@media print{header,button,details,.actions{display:none}body{background:white}section{break-inside:avoid}.grid{display:block}.bar{print-color-adjust:exact}}
-</style>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="lab.css">
 <header><div><strong><svg width="40" height="28" viewBox="0 0 40 28" fill="none" stroke="#56debf" stroke-width="2.7" stroke-linejoin="round"><rect x="2" y="3" width="32" height="22" rx="4"/><path d="M38 10v8M6 15h6l4-8 5 14 3-8h6"/></svg>BatMon</strong><span>Стартерная АКБ · 12 В</span></div></header>
+<nav aria-label="Разделы"><div>
+<a href="#manual">Измерения</a><a href="#model">Моделирование</a><a href="#adc">Измерительный канал</a><a href="#studies">Эксперименты</a><a href="#archive">Хранилище</a><a href="#checks">Проверки</a>
+</div></nav>
+<div id="localWarning" role="alert" hidden></div>
+<noscript>Для расчётов включите JavaScript.</noscript>
+<div id="manual" hidden>
 <main><h1>Проверка напряжения АКБ</h1><p>Введите три показания мультиметра, чтобы оценить просадку при запуске двигателя.</p>
 <div class="grid"><section><div class="row"><h3>Показания, В</h3><button class="small" id="example">Пример</button></div>
 <form id="inputs"><label for="before">До запуска</label><div class="unit"><input id="before" inputmode="decimal" maxlength="7" required></div>
@@ -23,4 +26,66 @@
 <p id="status" role="status"></p><code id="cipher"></code><code id="decoded"></code>
 <p>Функция pgp_sym_encrypt шифрует JSON алгоритмом AES-256. Функция pgp_sym_decrypt восстанавливает его по фразе. Поле выше очищается после операции. Исходные значения остаются видны в калькуляторе.</p></details></main>
 <footer>Расчёт выполняется в браузере. Ориентир 12,4 В относится к обычной свинцово-кислотной АКБ в покое. Для AGM, EFB и литиевых батарей он здесь не применяется. По трём замерам нельзя определить ёмкость или причину просадки. <a href="https://www.varta-automotive.com/en/knowledge/articles/article-details/testing-the-battery---step-by-step">Справка VARTA</a></footer>
-<script src="main.js"></script></html>
+</div><main id="lab">
+<div id="intro"><small id="topic"></small><h1 id="heading"></h1><p id="lead"></p></div>
+<div class="work" id="work">
+<aside>
+<form id="settings">
+<h2>Сигнал <span>100 Гц · 20 с</span></h2>
+<div class="formgrid">
+<label>Покой, В<input name="rest" required type="number" step=".01" min="0" max="20" value="12.6"></label>
+<label>Пуск, В<input name="low" required type="number" step=".01" min="0" max="20" value="9.5"></label>
+<label>После пуска, В<input name="high" required type="number" step=".01" min="0" max="20" value="14.2"></label>
+<label>СКО шума, В<input name="sigma" required type="number" step=".001" min="0" max="1" value="0.08"></label>
+</div>
+<label>Seed генератора<input name="seed" required type="number" step="1" min="0" max="4294967295" value="42"></label>
+<div id="smoothing"><label>Вес EMA · α <output id="alphaValue">0,15</output><input name="alpha" type="range" min=".01" max="1" step=".01" value=".15"></label>
+<div class="bounds"><span>Сглаживание</span><span>Быстрая реакция</span></div></div>
+<div id="converter"><h2>Преобразователь</h2>
+<div class="formgrid">
+<label>Частота, Гц<select name="fs"><option>5</option><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+<label>Разрядность<select name="bits"><option>6</option><option>8</option><option selected>10</option><option>12</option></select></label>
+</div>
+<label>Верхняя граница, В<input name="ref" required type="number" step=".1" min="1" max="30" value="16"></label></div>
+<button class="primary" type="submit">Рассчитать</button><button type="reset">Параметры отчёта</button>
+</form>
+<p class="hint">Для воспроизводимости используется генератор NumPy. Одинаковый seed даёт один и тот же шум.</p>
+</aside>
+<div id="stage">
+<p role="status" id="progress"></p>
+<div id="view"></div>
+<section id="savePanel" hidden><h2>Сохранить этот сеанс</h2>
+<p id="selection"></p><p>Используйте учебную фразу. Не вводите личные пароли.</p><form id="saveForm">
+<label>Учебная фраза от 16 символов<input type="password" id="key1" minlength="16" maxlength="128" autocomplete="new-password" required></label>
+<label>Повторите фразу<input type="password" id="key2" minlength="16" maxlength="128" autocomplete="new-password" required></label>
+<button class="primary">Зашифровать и проверить</button> <a href="#archive">Открыть историю</a>
+</form><p id="saveMsg" role="status"></p></section>
+</div>
+</div>
+<div id="history" hidden>
+<section><div class="row"><h2>Сеансы измерений</h2><button id="refresh">Обновить</button></div>
+<p id="version"></p><div id="sessions"></div>
+<p class="note">Записи хранятся в IndexedDB этого браузера на этом адресе. Очистка данных сайта удалит историю. Номер, дата, частота и разрядность открыты. Значения и остальные настройки зашифрованы. Фраза не сохраняется.</p></section>
+<section id="reader" hidden><h2 id="selected"></h2>
+<details><summary>Первые 10 записей · HEX</summary><code id="hex"></code></details>
+<form id="readForm"><label>Секретная фраза<input type="password" autocomplete="off" id="key3" required maxlength="128"></label>
+<button class="primary">Расшифровать</button> <button type="button" id="clearRead">Скрыть данные</button></form>
+<p role="status" id="readMsg"></p><div id="restored"></div></section>
+</div>
+<div id="tests" hidden><section><h2>Автоматические проверки</h2>
+<p>13 тестов модели и АЦП, 6 тестов чтения и 3 проверки на временных таблицах PGlite. История измерений не меняется.</p>
+<button class="primary" id="testRun">Запустить проверки</button><p id="testState" role="status"></p><div id="testLog"></div></section>
+<section id="reference" hidden><div class="row"><h2>Сверка с отчётами</h2><button id="refDownload">Скачать CSV</button></div>
+<p>Стандартная модель, seed 42, α = 0,15. Для канала выбраны 20 Гц, 10 бит, диапазон 0–16 В. Значения сравниваются с точностью, указанной в отчётах. Повторяющиеся показатели из разных таблиц проверяются отдельно.</p>
+<p id="refStatus" role="status"></p><div id="refTable"></div>
+<button id="refPrint">Печать / PDF</button></section></div>
+</main>
+<footer id="about"><details><summary>Устройство BatMon и схемы из отчётов · ЛР № 1 и 4</summary>
+<p>Учебная модель стартерной АКБ. Датчик и АЦП моделируются программно. Физических измерений сайт не выполняет.</p>
+<p><b>ЛР № 2.</b> signal_model.py формирует 2 000 отсчётов. С 5 до 6 с работает стартер. После 6 с напряжение возвращается к заданному уровню по экспоненте с постоянной времени 0,8 с. processing.py обрабатывает ряд через очередь deque и EMA.</p>
+<p><b>ЛР № 3.</b> Входные блоки по 100 пар «индекс, напряжение» → отбор по частоте → ограничение диапазона → код АЦП → восстановление напряжения → EMA. Расчёты выполняются на Python через Pyodide, графики строит Plotly.</p>
+<p><b>ЛР № 4.</b> sensors → sessions → measurements. У датчика несколько сеансов, у сеанса несколько измерений. Ключ измерения составляют номер сеанса и время в мс. pgcrypto шифрует JSON с raw_v, code, adc_v и ema_v. При записи проверяется весь ряд. Ручной калькулятор использует отдельную временную таблицу.</p>
+<div class="plans"><a href="schemes/plan-000.png" target="_blank" rel="noopener"><img src="schemes/plan-000.png" alt="" loading="lazy">Структурная схема канала</a><a href="schemes/plan-001.png" target="_blank" rel="noopener"><img src="schemes/plan-001.png" alt="" loading="lazy">Порядок обработки сигнала</a><a href="schemes/plan-002.png" target="_blank" rel="noopener"><img src="schemes/plan-002.png" alt="" loading="lazy">UML исходного проекта</a><a href="schemes/plan-003.png" target="_blank" rel="noopener"><img src="schemes/plan-003.png" alt="" loading="lazy">Начальная модель данных</a><a href="schemes/db.jpg" target="_blank" rel="noopener"><img src="schemes/db.jpg" alt="" loading="lazy">Таблицы и связи в ЛР № 4</a></div>
+<p>Схемы показывают этапы разработки. В ЛР № 4 между датчиком и измерениями добавлены сеансы. В веб-версии управление и визуализацию выполняет lab.js, хранение и вызовы pgcrypto — storage.js. Поле settings в sessions дополнительно хранит зашифрованные настройки модели.</p>
+<a href="https://github.com/Pluhendyu/BatMon">Исходный Python-проект</a> · <a href="python/processing.py">Обработка сигнала</a> · <a href="python/lab.py">Эксперименты</a> · <a href="storage.js">Запросы к БД</a></details></footer>
+<script src="main.js"></script><script src="client.js"></script><script src="runtime/plotly-basic.min.js"></script><script src="reference.js"></script><script src="lab.js"></script></html>
