@@ -174,12 +174,18 @@
       window.alert("Не удалось сохранить PNG. Дождитесь отрисовки графика.");
     }
   });
+  function csvField(value) {
+    // Keep the full measurement precision and leave punctuation in labels intact.
+    const text = typeof value === "number" ? String(value).replace(".", ",") : String(value);
+    return /[;"\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+  }
   function download(name, head, rows) {
-    const text = [head, ...rows].map((a) => a.join(",")).join("\r\n");
+    // Russian Excel expects a semicolon delimiter and a BOM for UTF-8 detection.
+    const text = [head, ...rows].map(row => row.map(csvField).join(";")).join("\r\n");
     const a = document.createElement("a");
     a.download = "BatMon_" + name + ".csv";
     a.href = URL.createObjectURL(
-      new Blob([text], { type: "text/csv;charset=utf-8" }),
+      new Blob(["\uFEFF", text, "\r\n"], { type: "text/csv;charset=utf-8" }),
     );
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -245,7 +251,7 @@
     $("csv").onclick = () =>
       download(
         "model",
-        ["time_s", "voltage_v", "ema_v"],
+        ["Время, с", "Напряжение, В", "EMA, В"],
         d.t.map((t, i) => [t, d.u[i], d.smooth[i]]),
       );
   }
@@ -272,7 +278,6 @@
       "</details>"
     );
   }
-  const rowNames = ["time_ms", "raw_v", "code", "adc_v", "ema_v"];
   function renderADC(d) {
     const { data, t, raw, codes, adc, ema } = unpack(d.rows),
       c = d.cfg;
@@ -331,7 +336,7 @@
     plot("cycle", lines(), [0, 20]);
     plot("start", lines(), [4.5, 7.5]);
     plot("errorPlot", [trace(t, d.err, "Ошибка", 3)], [0, 20], "мВ");
-    $("csv").onclick = () => download("adc", rowNames, data);
+    $("csv").onclick = () => download("adc", labels, data);
     $("selection").textContent =
       c.fs +
       " Гц · " +
@@ -342,6 +347,8 @@
     $("savePanel").hidden = false;
   }
   function studies(d) {
+    const frequencyLabels = ["Гц", "Отсчёты", "Мин., В", "Разница, мВ", "Время, с"];
+    const resolutionLabels = ["Бит", "Шаг, мВ", "Макс. ошибка, мВ", "RMSE, мВ"];
     const f = d.freqs,
       b = d.bits,
       match = f.find((r) => Math.abs(r[3]) < 1e-9);
@@ -349,7 +356,7 @@
     $("view").innerHTML =
       "<section><h2>1. Регистрация минимума до квантования</h2>" +
       table(
-        ["Гц", "Отсчёты", "Мин., В", "Разница, мВ", "Время, с"],
+        frequencyLabels,
         f.map((r) => [r[0], r[1], F(r[2], 4), F(r[3]), F(r[4], 2)]),
       ) +
       "<p>Первый минимум исходного ряда при " +
@@ -364,7 +371,7 @@
       ) +
       "<section><h2>2. Разрядность при 20 Гц и 0–16 В</h2>" +
       table(
-        ["Бит", "Шаг, мВ", "Макс. ошибка, мВ", "RMSE, мВ"],
+        resolutionLabels,
         b.map(([n, s, e, r]) => [n, F(s), F(e), F(r)]),
       ) +
       "<p>Отношение RMSE при 6 битах к RMSE при 12 битах — " +
@@ -430,10 +437,8 @@
         bargap: 0.55,
       },
     );
-    $("freqCsv").onclick = () =>
-      download("frequency", ["hz", "count", "min_v", "gap_mv", "time_s"], f);
-    $("bitsCsv").onclick = () =>
-      download("resolution", ["bits", "step_mv", "max_mv", "rmse_mv"], b);
+    $("freqCsv").onclick = () => download("frequency", frequencyLabels, f);
+    $("bitsCsv").onclick = () => download("resolution", resolutionLabels, b);
   }
   async function calculateView() {
     clearTimeout(pending);
@@ -651,7 +656,7 @@
         trace(t, adc, "АЦП", 1, "hv"),
         trace(t, ema, "EMA", 2),
       ]);
-      $("exportRead").onclick = () => download("session_" + id, rowNames, data);
+      $("exportRead").onclick = () => download("session_" + id, labels, data);
     } catch (e) {
       if (readRev === rev) showFailure("readMsg", e);
     }
@@ -687,10 +692,13 @@
       const same = results.filter(r => r[4]).length;
       $("reference").hidden = false;
       status("refStatus","Совпало " + same + " из " + results.length + " значений.",same===results.length?"good":"bad");
-      $("refTable").innerHTML=table(["ЛР","Показатель","Отчёт","Расчёт","Итог"],
-        results.map(([n,k,a,b,ok])=>[n,k,a.replace(".",","),b.replace(".",","),ok?'<span class="good">Да</span>':'<span class="bad">Нет</span>']));
-      $("refDownload").onclick=()=>download("reference",["lab","metric","expected","actual","match"],
-        results.map(([n,k,a,b,ok])=>[n,JSON.stringify(k),a,b,ok]));
+      const headers = ["ЛР", "Показатель", "Отчёт", "Расчёт", "Итог"];
+      // These values are fixed-precision strings, including trailing zeros.
+      const rows = results.map(([n, k, a, b, ok]) =>
+        [n, k, a.replace(".", ","), b.replace(".", ","), ok ? "Да" : "Нет"]);
+      $("refTable").innerHTML = table(headers, rows.map(([n, k, a, b, verdict]) =>
+        [n, k, a, b, verdict === "Да" ? '<span class="good">Да</span>' : '<span class="bad">Нет</span>']));
+      $("refDownload").onclick = () => download("reference", headers, rows);
       $("refPrint").onclick=()=>window.print();
       const passed = await store("test", standard, d.rows);
       const names = [

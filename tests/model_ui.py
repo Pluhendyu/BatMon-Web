@@ -1,9 +1,20 @@
 """Check the model metrics against the downloaded series and inspect report links."""
 import csv
+import codecs
+import io
 import os
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+
+def download_csv(page, selector, count):
+    with page.expect_download() as downloaded:
+        page.click(selector)
+    content = downloaded.value.path().read_bytes()
+    assert content.startswith(codecs.BOM_UTF8)
+    rows = list(csv.reader(io.StringIO(content.decode("utf-8-sig")), delimiter=";"))
+    assert len(rows) == count + 1 and all(len(row) == len(rows[0]) for row in rows)
+    return rows
 
 def run(browser, url, output=None):
     ctx = browser.new_context(viewport={"width":1366,"height":920}, accept_downloads=True)
@@ -16,18 +27,17 @@ def run(browser, url, output=None):
     p.goto(url+"#model")
     card = p.locator(".modelStats > div").filter(has_text="Максимум сигнала")
     def check_series():
-        with p.expect_download() as downloaded:
-            p.click("#csv")
-        with downloaded.value.path().open(encoding="utf-8",newline="") as f:
-            data = list(csv.DictReader(f))
-        assert len(data)==2000
-        for label, fn, field in [("Минимум сигнала", min, "voltage_v"),
-                                 ("Максимум сигнала", max, "voltage_v"),
-                                 ("Минимум EMA", min, "ema_v")]:
-            row = fn(data, key=lambda a:float(a[field]))
+        header, *rows = download_csv(p, "#csv", 2000)
+        assert header == ["Время, с", "Напряжение, В", "EMA, В"]
+        assert rows[1][0] == "0,01"
+        data = [[float(v.replace(",", ".")) for v in row] for row in rows]
+        for label, fn, field in [("Минимум сигнала", min, 1),
+                                 ("Максимум сигнала", max, 1),
+                                 ("Минимум EMA", min, 2)]:
+            row = fn(data, key=lambda a:a[field])
             stat = p.locator(".modelStats > div").filter(has_text=label)
-            v = f"{float(row[field]):.4f} В".replace(".",",")
-            t = f"при t = {float(row['time_s']):.2f} с".replace(".",",")
+            v = f"{row[field]:.4f} В".replace(".",",")
+            t = f"при t = {row[0]:.2f} с".replace(".",",")
             assert stat.locator("b").inner_text()==v
             assert stat.locator("small").inner_text()==t
         print("PASS CSV comparison",card.inner_text().replace("\n"," "))
@@ -83,8 +93,35 @@ def run(browser, url, output=None):
         assert p.evaluate("[...document.querySelectorAll('.modelStats > div')].every(e=>e.scrollWidth<=e.clientWidth)"),width
         if output and width in [320,390,1024]:
             p.locator(".modelStats").screenshot(path=output/("stats%d.png"%width))
-    assert not errors,errors
     print("PASS reset, 11 report images, deep link, 6 viewport sizes")
+    p.set_viewport_size({"width":1366,"height":920})
+    p.click('nav a[href="#studies"]')
+    assert download_csv(p, "#freqCsv", 5)[1][:2] == ["5", "100"]
+    assert download_csv(p, "#bitsCsv", 4)[1][1].startswith("253,968")
+    p.click('nav a[href="#adc"]')
+    adc = download_csv(p, "#csv", 400)
+    assert adc[0] == ["Время, мс", "Вход, В", "Код", "АЦП, В", "EMA, В"]
+    assert adc[1][1].startswith("12,624") and adc[-1][0] == "19950"
+    # This isolated context is discarded after the test.
+    key = "BatMon-CSV-test-2026"
+    p.fill("#key1", key)
+    p.fill("#key2", key)
+    p.click("#saveForm button")
+    p.wait_for_selector("#saveMsg.good")
+    p.click('nav a[href="#archive"]')
+    p.click("#sessions button")
+    p.fill("#key3", key)
+    p.click("#readForm .primary")
+    assert download_csv(p, "#exportRead", 400) == adc
+    p.click('nav a[href="#checks"]')
+    p.click("#testRun")
+    p.wait_for_selector("#testState.good")
+    reference = download_csv(p, "#refDownload", 50)
+    assert reference[0] == ["ЛР", "Показатель", "Отчёт", "Расчёт", "Итог"]
+    assert reference[3] == ["2", "СКО до EMA, В", "0,0767", "0,0767", "Да"]
+    assert all(r[2] == r[3] and r[4] == "Да" for r in reference[1:])
+    print("PASS all six CSV downloads")
+    assert not errors,errors
     ctx.close()
 
 if __name__ == "__main__":
