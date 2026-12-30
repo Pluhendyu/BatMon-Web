@@ -81,8 +81,6 @@ python tests/model_ui.py
 | [test_system.py](python/test_system.py), [test_database.py](python/test_database.py), [reference.js](reference.js) | Автоматические тесты и эталонные значения |
 | [runtime/](runtime/), [pg/](pg/) | Pyodide, NumPy, Plotly.js, PGlite и pgcrypto с лицензиями |
 
-Исходные версии Python из отчётов хранятся в отдельном репозитории BatMon — [ЛР № 2](https://github.com/Pluhendyu/BatMon/tree/lab-2), [ЛР № 3](https://github.com/Pluhendyu/BatMon/tree/lab-3), [ЛР № 4](https://github.com/Pluhendyu/BatMon/tree/lab-4). В этих версиях графики строит Matplotlib. Серверный вариант ЛР № 4 подключается к PostgreSQL 17 через Psycopg. Он использует собственную базу и выполняет три интеграционные проверки через `python test_database.py --live`. Данные между этой базой и браузером автоматически не передаются.
-
-В корне BatMon-Web сохранён ранний вариант на Streamlit для Render. К нему относятся `batmon.py`, `data.py`, `archive.py`, `diagnostics.py`, `batmon_pdf.py`, `example_batmon.csv`, `requirements.txt` и `render.yaml`. Импорт CSV и серверные переменные окружения относятся к этому варианту. GitHub Pages запускает `index.html` и не требует установки пакетов из `requirements.txt`.
+Исходный код лабораторных работ на Python доступен в репозитории BatMon по тегам [ЛР № 2](https://github.com/Pluhendyu/BatMon/tree/lab-2), [ЛР № 3](https://github.com/Pluhendyu/BatMon/tree/lab-3), [ЛР № 4](https://github.com/Pluhendyu/BatMon/tree/lab-4). В этих версиях графики строит Matplotlib. Серверный вариант ЛР № 4 подключается к PostgreSQL 17 через Psycopg. Он использует собственную базу и выполняет три интеграционные проверки через `python test_database.py --live`. Данные между этой базой и браузером автоматически не передаются.
 
 Датчик и АЦП моделируются программно. По трём показаниям мультиметра нельзя определить ёмкость, степень износа аккумулятора или причину просадки.
